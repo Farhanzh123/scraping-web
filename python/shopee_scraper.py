@@ -221,120 +221,56 @@ def run_scraping_process(keyword, limit_target, affiliate_id=DEFAULT_AFFILIATE_I
             print(json.dumps([]))
             return
 
-        raw_products = []
+        daftar_produk = []
         for item in items:
             base = item.get("item_basic") if item.get("item_basic") else item
             item_id = base.get("itemid")
             shop_id = base.get("shopid")
-            judul_awal = base.get("name")
-            image_search = base.get("image")
-            historical_sold_search = base.get("historical_sold", 0)
-            rating_count_search = base.get("item_rating", {}).get("rating_count", [0])[0] if isinstance(base.get("item_rating"), dict) else 0
             
-            if item_id and shop_id:
-                raw_products.append({
-                    "item_id": item_id, 
-                    "shop_id": shop_id, 
-                    "judul_awal": judul_awal,
-                    "image_search": image_search,
-                    "historical_sold_search": historical_sold_search,
-                    "rating_count_search": rating_count_search
-                })
+            if not item_id or not shop_id:
+                continue
 
-        # 3. Fetch Detail Produk dari API pdp/get_pc & Detail Toko
-        js_parallel_fetch = """
-        const products = arguments[0];
-        const promises = products.map(async (p) => {
-            try {
-                const pdpUrl = `https://shopee.co.id/api/v4/pdp/get_pc?item_id=${p.item_id}&shop_id=${p.shop_id}&detail_level=3`;
-                const pdpRes = await fetch(pdpUrl).then(r => r.json());
-                const itemData = (pdpRes.data && pdpRes.data.item) ? pdpRes.data.item : {};
-                
-                // Fetch Detail Toko
-                const shopUrl = `https://shopee.co.id/api/v4/product/get_shop_info?shopid=${p.shop_id}`;
-                const shopRes = await fetch(shopUrl).then(r => r.json());
-                const shopData = shopRes.data || {};
-                
-                let totalShopReviews = 0;
-                if (shopData.rating_good !== undefined) {
-                    totalShopReviews = (shopData.rating_good || 0) + (shopData.rating_normal || 0) + (shopData.rating_bad || 0);
-                } else if (shopData.response_count !== undefined) {
-                    totalShopReviews = shopData.response_count;
-                }
+            judul = base.get("name", "Tanpa Judul")
+            raw_image = base.get("image", "")
+            image_url = f"https://down-id.img.susercontent.com/file/{raw_image}" if raw_image else None
+            
+            # Harga dari API search dalam format raw (biasanya dikali 100000 atau desimal dari Shopee)
+            harga_raw = base.get("price", 0)
+            harga = math_harga = int(harga_raw / 100000) if harga_raw > 0 else 0
+            
+            terjual = base.get("historical_sold", 0) or base.get("sold", 0)
+            
+            # Rating Produk
+            item_rating = base.get("item_rating", {})
+            rating_produk = Number = float(item_rating.get("rating_star", 0.0)) if isinstance(item_rating, dict) else 0.0
+            
+            # Total Ulasan Produk
+            rating_count_arr = item_rating.get("rating_count", [0]) if isinstance(item_rating, dict) else [0]
+            total_ulasan_produk = sum(rating_count_arr) if isinstance(rating_count_arr, list) else 0
 
-                // Gambar
-                let rawImage = p.image_search || "";
-                if (itemData.images && itemData.images.length > 0) {
-                    rawImage = itemData.images[0];
-                } else if (itemData.image) {
-                    rawImage = itemData.image;
-                }
-                
-                let imageUrl = rawImage ? `https://down-id.img.susercontent.com/file/${rawImage}` : null;
+            # Informasi Toko dasar dari data search jika tersedia
+            shop_location = base.get("shop_location", "-")
 
-                // Terjual
-                const totalTerjual = itemData.historical_sold || itemData.historical_sold_count || itemData.sold || p.historical_sold_search || 0;
-
-                // Total Ulasan Produk
-                let totalUlasanProduk = 0;
-                if (itemData.rcount_with_context) {
-                    totalUlasanProduk = itemData.rcount_with_context;
-                } else if (itemData.item_rating && itemData.item_rating.rating_count) {
-                    totalUlasanProduk = itemData.item_rating.rating_count.reduce((a, b) => a + b, 0);
-                } else if (p.rating_count_search) {
-                    totalUlasanProduk = p.rating_count_search;
-                }
-
-                // Ekstrak Spesifikasi menjadi Key-Value
-                let parsedSpecs = {};
-                if (Array.isArray(itemData.attributes)) {
-                    itemData.attributes.forEach(attr => {
-                        if (attr.name && attr.value) {
-                            parsedSpecs[attr.name] = attr.value;
-                        }
-                    });
-                } else if (Array.isArray(itemData.product_attributes)) {
-                    itemData.product_attributes.forEach(attr => {
-                        if (attr.name && attr.value) {
-                            parsedSpecs[attr.name] = attr.value;
-                        }
-                    });
-                }
-
-                return {
-                    item_id: p.item_id,
-                    shop_id: p.shop_id,
-                    judul: itemData.title || itemData.name || p.judul_awal,
-                    harga: itemData.price ? Math.floor(itemData.price / 100000) : 0,
-                    terjual: totalTerjual,
-                    image_url: imageUrl,
-                    rating_produk: itemData.item_rating ? Number((itemData.item_rating.rating_star || 0).toFixed(1)) : 0.0,
-                    total_ulasan_produk: totalUlasanProduk,
-                    spesifikasi: parsedSpecs,
-                    deskripsi: itemData.description || "",
-                    toko: shopData.name || "Toko Tidak Diketahui",
-                    rating_toko: shopData.rating_star ? Number((shopData.rating_star || 0).toFixed(1)) : 0.0,
-                    total_ulasan_toko: totalShopReviews
-                };
-            } catch (e) {
-                return null;
-            }
-        });
-        return Promise.all(promises).then(results => JSON.stringify(results.filter(r => r !== null)));
-        """
-
-        raw_results = driver.execute_script(js_parallel_fetch, raw_products)
-        detailed_products = json.loads(raw_results) if raw_results else []
-
-        # 4. Generate Link Asli & Direct Convert ke Affiliate Link
-        daftar_produk = []
-        for dp in detailed_products:
-            url_asli = generate_shopee_product_url(dp['shop_id'], dp['item_id'])
+            url_asli = generate_shopee_product_url(shop_id, item_id)
             url_afiliasi = convert_to_shopee_affiliate(url_asli, affiliate_id)
-            
-            dp['url_asli'] = url_asli
-            dp['url_afiliasi'] = url_afiliasi
-            daftar_produk.append(dp)
+
+            daftar_produk.append({
+                "item_id": item_id,
+                "shop_id": shop_id,
+                "judul": judul,
+                "harga": harga,
+                "terjual": terjual,
+                "image_url": image_url,
+                "rating_produk": round(rating_produk, 1),
+                "total_ulasan_produk": total_ulasan_produk,
+                "spesifikasi": {},
+                "deskripsi": "",
+                "toko": shop_location,
+                "rating_toko": 0.0,
+                "total_ulasan_toko": 0,
+                "url_asli": url_asli,
+                "url_afiliasi": url_afiliasi
+            })
 
         print(json.dumps(daftar_produk, ensure_ascii=False))
 
