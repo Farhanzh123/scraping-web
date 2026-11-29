@@ -15,7 +15,7 @@ class RunShopeeScrape implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public $timeout = 300;
+    public int $timeout = 300;
 
     protected string $keyword;
     protected int $limit;
@@ -23,7 +23,7 @@ class RunShopeeScrape implements ShouldQueue
     /**
      * Create a new job instance.
      */
-    public function __construct(string $keyword, int $limit = 5)
+    public function __construct(string $keyword, int $limit = 20)
     {
         $this->keyword = $keyword;
         $this->limit = $limit;
@@ -35,14 +35,18 @@ class RunShopeeScrape implements ShouldQueue
     public function handle(): void
     {
         $pythonBinary = '/usr/bin/python3';
-        // Disesuaikan dengan nama file Python Anda: shopee_scrape.py
         $scriptPath = base_path('python/shopee_scraper.py');
+
+        // 1. Ambil Affiliate ID aktif dari database pengaturan
+        $affiliateSetting = \App\Models\AffiliateSetting::first();
+        $affiliateId = $affiliateSetting ? $affiliateSetting->affiliate_id : '11316621772';
 
         $process = new Process([
             $pythonBinary,
             $scriptPath,
             $this->keyword,
-            (string) $this->limit
+            (string) $this->limit,
+            $affiliateId, // <-- 2. Dikirim ke Python sebagai argumen ke-3
         ]);
 
         $process->setTimeout($this->timeout);
@@ -65,30 +69,31 @@ class RunShopeeScrape implements ShouldQueue
             $spesifikasiData = $item['spesifikasi'] ?? [];
             $spesifikasiJson = is_string($spesifikasiData) ? $spesifikasiData : json_encode($spesifikasiData);
 
-            ProductScrape::updateOrCreate(
+            // 3. Simpan data produk master hasil scraping
+            $productScrape = ProductScrape::updateOrCreate(
                 [
                     'item_id' => (string) $item['item_id'],
                     'shop_id' => (string) $item['shop_id'],
                 ],
                 [
-                    'keyword'              => $this->keyword,
-                    'judul'                => $item['judul'] ?? 'Tanpa Judul',
-                    'image_url'            => !empty($item['image_url']) ? $item['image_url'] : null,
-                    'spesifikasi'          => $spesifikasiJson,
-                    'harga'                => (int) ($item['harga'] ?? 0),
-                    'terjual'              => (int) ($item['terjual'] ?? 0),
-                    'rating_produk'        => (float) ($item['rating_produk'] ?? 0),
-                    'total_ulasan_produk'  => (int) ($item['total_ulasan_produk'] ?? 0),
-                    'toko'                 => $item['toko'] ?? '-',
-                    'rating_toko'          => (float) ($item['rating_toko'] ?? 0),
-                    'total_ulasan_toko'    => (int) ($item['total_ulasan_toko'] ?? 0),
-                    'deskripsi'            => !empty($item['deskripsi']) ? $item['deskripsi'] : null,
-                    'url_asli'             => $item['url_asli'] ?? '',
-                    'url_afiliasi'         => $item['url_afiliasi'] ?? null,
-                ]
+                    'keyword' => $this->keyword,
+                    'judul' => $item['judul'] ?? 'Tanpa Judul',
+                    'image_url' => $item['image_url'] ?? null,
+                    'spesifikasi' => $spesifikasiJson,
+                    'harga' => (int) ($item['harga'] ?? 0),
+                    'terjual' => (int) ($item['terjual'] ?? 0),
+                    'rating_produk' => (float) ($item['rating_produk'] ?? 0),
+                    'total_ulasan_produk' => (int) ($item['total_ulasan_produk'] ?? 0),
+                    'toko' => $item['toko'] ?? '-',
+                    'rating_toko' => (float) ($item['rating_toko'] ?? 0),
+                    'total_ulasan_toko' => (int) ($item['total_ulasan_toko'] ?? 0),
+                    'deskripsi' => !empty($item['deskripsi']) ? $item['deskripsi'] : null,
+                    'url_asli' => $item['url_asli'] ?? '',
+                    'url_afiliasi' => $item['url_afiliasi'] ?? null, // URL afiliasi yang sudah digenerate Python
+                ],
             );
         }
 
-        Log::info("Shopee Scraping Success: Berhasil menyimpan " . count($products) . " produk untuk keyword '{$this->keyword}'.");
+        Log::info('Shopee Scraping Success: Berhasil menyimpan ' . count($products) . " produk untuk keyword '{$this->keyword}' menggunakan Affiliate ID: {$affiliateId}.");
     }
 }

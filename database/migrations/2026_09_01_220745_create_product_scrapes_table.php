@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('judul');
             $table->text('image_url')->nullable();
             $table->json('spesifikasi')->nullable();
-            $table->decimal('harga', 15, 2)->default(0);
+            $table->string('harga')->default(0);
             $table->bigInteger('terjual')->default(0);
             $table->float('rating_produk')->default(0);
             $table->integer('total_ulasan_produk')->default(0);

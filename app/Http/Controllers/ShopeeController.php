@@ -29,6 +29,11 @@ class ShopeeController extends Controller
         );
 
         $products = ProductScrape::latest()->paginate(10);
+
+        $affiliateSetting = \App\Models\AffiliateSetting::firstOrCreate(
+            ['id' => 1],
+            ['affiliate_id' => '11316621772']
+        );
         
         return view('shopee', compact('products', 'sessionStatus'));
     }
@@ -67,7 +72,7 @@ class ShopeeController extends Controller
         $scriptPath = base_path('python/check_session.py');
 
         $process = new Process([$pythonBinary, $scriptPath]);
-        $process->setTimeout(30);
+        $process->setTimeout(300);
         $process->run();
 
         if (!$process->isSuccessful()) {
@@ -150,5 +155,18 @@ class ShopeeController extends Controller
             'success' => true, 
             'message' => 'Pengaturan berhasil disimpan.'
         ]);
+    }
+    public function updateAffiliateId(Request $request)
+    {
+        $request->validate([
+            'affiliate_id' => 'required|string|max:255',
+        ]);
+
+        \App\Models\AffiliateSetting::updateOrCreate(
+            ['id' => 1],
+            ['affiliate_id' => trim(str_replace('an_', '', $request->affiliate_id))]
+        );
+
+        return back()->with('success', 'Affiliate ID berhasil diperbarui!');
     }
 }

@@ -18,11 +18,11 @@ class ProductScrapeController extends Controller
 
         $validated = $request->validate([
             'keyword' => 'required|string|max:255',
-            'limit' => 'nullable|integer|min:1|max:20',
+            'limit' => 'nullable|integer|min:1|max:50',
         ]);
 
         $keyword = $validated['keyword'];
-        $limit = $validated['limit'] ?? 5;
+        $limit = $validated['limit'] ?? 50;
 
         // 2. Jalankan Job secara Synchronous (ditunggu hingga selesai)
         RunShopeeScrape::dispatchSync($keyword, $limit);
