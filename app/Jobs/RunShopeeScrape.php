@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\AffiliateSetting;
 use App\Models\ProductScrape;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -20,33 +21,43 @@ class RunShopeeScrape implements ShouldQueue
     protected string $keyword;
     protected int $limit;
 
-    /**
-     * Create a new job instance.
-     */
     public function __construct(string $keyword, int $limit = 20)
     {
         $this->keyword = $keyword;
         $this->limit = $limit;
     }
 
-    /**
-     * Execute the job.
-     */
     public function handle(): void
     {
-        $pythonBinary = '/usr/bin/python3';
-        $scriptPath = base_path('python/shopee_scraper.py');
+        $sshKey = '/root/.ssh/id_ed25519';
+        $sshTarget = 'root@python';
+        $remoteScriptPath = '/app/scraping-web/python/shopee_scraper.py';
+        $remoteWorkDir = '/app/scraping-web/python';
 
-        // 1. Ambil Affiliate ID aktif dari database pengaturan
-        $affiliateSetting = \App\Models\AffiliateSetting::first();
-        $affiliateId = $affiliateSetting ? $affiliateSetting->affiliate_id : '11316621772';
+        $affiliateSetting = AffiliateSetting::first();
+        $affiliateId = $affiliateSetting ? (string) $affiliateSetting->affiliate_id : '11316621772';
+
+        $remoteCommand = sprintf(
+            'cd %s && python3 %s %s %s %s',
+            escapeshellarg($remoteWorkDir),
+            escapeshellarg($remoteScriptPath),
+            escapeshellarg($this->keyword),
+            escapeshellarg((string) $this->limit),
+            escapeshellarg($affiliateId)
+        );
 
         $process = new Process([
-            $pythonBinary,
-            $scriptPath,
-            $this->keyword,
-            (string) $this->limit,
-            $affiliateId, // <-- 2. Dikirim ke Python sebagai argumen ke-3
+            'ssh',
+            '-i',
+            $sshKey,
+            '-p',
+            '22',
+            '-o',
+            'StrictHostKeyChecking=accept-new',
+            '-o',
+            'BatchMode=yes',
+            $sshTarget,
+            $remoteCommand,
         ]);
 
         $process->setTimeout($this->timeout);
@@ -69,8 +80,7 @@ class RunShopeeScrape implements ShouldQueue
             $spesifikasiData = $item['spesifikasi'] ?? [];
             $spesifikasiJson = is_string($spesifikasiData) ? $spesifikasiData : json_encode($spesifikasiData);
 
-            // 3. Simpan data produk master hasil scraping
-            $productScrape = ProductScrape::updateOrCreate(
+            ProductScrape::updateOrCreate(
                 [
                     'item_id' => (string) $item['item_id'],
                     'shop_id' => (string) $item['shop_id'],
@@ -89,7 +99,7 @@ class RunShopeeScrape implements ShouldQueue
                     'total_ulasan_toko' => (int) ($item['total_ulasan_toko'] ?? 0),
                     'deskripsi' => !empty($item['deskripsi']) ? $item['deskripsi'] : null,
                     'url_asli' => $item['url_asli'] ?? '',
-                    'url_afiliasi' => $item['url_afiliasi'] ?? null, // URL afiliasi yang sudah digenerate Python
+                    'url_afiliasi' => $item['url_afiliasi'] ?? null,
                 ],
             );
         }

@@ -3,17 +3,14 @@ import sys
 import time
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.chrome.service import Service
+
+CHROMEDRIVER_PATH = "/app/scraping-web/python/bin/chromedriver-155"
 
 
 def check_shopee_session():
     options = Options()
-    # 1. Hubungkan ke Chrome Port 9222 jika sudah berjalan
-    options.add_experimental_option("debuggerAddress", "127.0.0.1:9222")
-    
-    # 2. Tambahkan opsi agar tidak crash saat di-trigger via Ngrok / Background Process
-    options.add_argument("--no-sandbox")
-    options.add_argument("--disable-dev-shm-usage")
-    options.add_argument("--remote-debugging-address=0.0.0.0")
+    options.add_experimental_option("debuggerAddress", "127.0.0.1:9223")
 
     status = {
         "chrome_connected": False,
@@ -25,7 +22,8 @@ def check_shopee_session():
     }
 
     try:
-        driver = webdriver.Chrome(options=options)
+        service = Service(CHROMEDRIVER_PATH)
+        driver = webdriver.Chrome(service=service, options=options)
 
         if not driver.window_handles:
             raise Exception("Tidak ada jendela Chrome yang aktif.")
@@ -34,9 +32,10 @@ def check_shopee_session():
         status["chrome_connected"] = True
 
     except Exception as e:
+        print(f"ERROR_CHROME_9223: {e}", file=sys.stderr)
         status["session_state"] = "disconnected"
         status["status_message"] = (
-            "Chrome Port 9222 terputus atau browser telah ditutup."
+            "Chrome Port 9223 terputus atau browser telah ditutup."
         )
         status["message"] = status["status_message"]
         print(json.dumps(status))
@@ -73,12 +72,13 @@ def check_shopee_session():
         else:
             status["session_state"] = "need_login"
             status["status_message"] = (
-                "Sesi Shopee belum login. Silakan login manual di browser Chrome 9222."
+                "Sesi Shopee belum login. Silakan login manual di browser Chrome 9223."
             )
 
         status["message"] = status["status_message"]
 
     except Exception as e:
+        print(f"ERROR_SESSION_CHECK: {e}", file=sys.stderr)
         status["session_state"] = "disconnected"
         status["status_message"] = (
             "Koneksi ke browser terputus saat melakukan pengecekan."

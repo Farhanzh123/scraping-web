@@ -1,3 +1,2 @@
-2026/09/02-13:55:19.835 592f Reusing MANIFEST /home/farhanzaizhanafi/laravelxpython/python/shopee_profile/Default/Local Extension Settings/ghbmnnjooekpmoecnnnilnnbdlolhkhi/MANIFEST-000001
-2026/09/02-13:55:19.835 592f Recovering log #3
-2026/09/02-13:55:19.836 592f Reusing old log /home/farhanzaizhanafi/laravelxpython/python/shopee_profile/Default/Local Extension Settings/ghbmnnjooekpmoecnnnilnnbdlolhkhi/000003.log 
+2026/11/29-20:27:25.415 9bde Creating DB /home/farhanzaizhanafi/podman-project/app/scraping-web/python/shopee_profile/Default/Local Extension Settings/ghbmnnjooekpmoecnnnilnnbdlolhkhi since it was missing.
+2026/11/29-20:27:25.419 9bde Reusing MANIFEST /home/farhanzaizhanafi/podman-project/app/scraping-web/python/shopee_profile/Default/Local Extension Settings/ghbmnnjooekpmoecnnnilnnbdlolhkhi/MANIFEST-000001

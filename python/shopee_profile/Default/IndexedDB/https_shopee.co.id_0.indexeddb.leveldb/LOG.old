@@ -1,3 +1,2 @@
-2026/09/26-20:43:01.352 2343 Reusing MANIFEST /home/farhanzaizhanafi/laravelxpython/python/shopee_profile/Default/IndexedDB/https_shopee.co.id_0.indexeddb.leveldb/MANIFEST-000001
-2026/09/26-20:43:01.352 2343 Recovering log #63
-2026/09/26-20:43:01.367 2343 Reusing old log /home/farhanzaizhanafi/laravelxpython/python/shopee_profile/Default/IndexedDB/https_shopee.co.id_0.indexeddb.leveldb/000063.log 
+2026/11/29-20:27:30.749 9bdb Creating DB /home/farhanzaizhanafi/podman-project/app/scraping-web/python/shopee_profile/Default/IndexedDB/https_shopee.co.id_0.indexeddb.leveldb since it was missing.
+2026/11/29-20:27:30.752 9bdb Reusing MANIFEST /home/farhanzaizhanafi/podman-project/app/scraping-web/python/shopee_profile/Default/IndexedDB/https_shopee.co.id_0.indexeddb.leveldb/MANIFEST-000001

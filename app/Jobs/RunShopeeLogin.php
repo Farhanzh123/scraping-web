@@ -7,8 +7,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Symfony\Component\Process\Process;
 use Symfony\Component\Process\Exception\ProcessFailedException;
+use Symfony\Component\Process\Process;
 
 class RunShopeeLogin implements ShouldQueue
 {
@@ -16,12 +16,30 @@ class RunShopeeLogin implements ShouldQueue
 
     public function handle(): void
     {
-        // Path absolut ke script python
-        $pythonScriptPath = base_path('python/shopee_login.py');
-        
-        // Ganti '/usr/bin/python3' sesuai lokasi binary python kamu
-        $process = new Process(['/usr/bin/python3', $pythonScriptPath]);
-        $process->setTimeout(300); // Max timeout 5 menit
+        $sshHost = env('PYTHON_SSH_HOST', 'python');
+        $sshPort = env('PYTHON_SSH_PORT', '22');
+        $sshUser = env('PYTHON_SSH_USER', 'root');
+        $sshKey = env('PYTHON_SSH_KEY', '/root/.ssh/id_ed25519');
+        $remoteScript = env('PYTHON_LOGIN_SCRIPT', '/app/scraping-web/python/shopee_login.py');
+        $remoteDir = dirname($remoteScript);
+
+        $remoteCommand = sprintf(
+            'cd %s && python3 %s',
+            escapeshellarg($remoteDir),
+            escapeshellarg($remoteScript)
+        );
+
+        $process = new Process([
+            'ssh',
+            '-i', $sshKey,
+            '-p', (string) $sshPort,
+            '-o', 'StrictHostKeyChecking=accept-new',
+            '-o', 'BatchMode=yes',
+            "{$sshUser}@{$sshHost}",
+            $remoteCommand,
+        ]);
+
+        $process->setTimeout(300);
         $process->run();
 
         if (!$process->isSuccessful()) {

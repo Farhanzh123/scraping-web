@@ -1,2 +1,2 @@
-2026/09/26-20:42:26.894 5 Creating DB /home/farhanzaizhanafi/laravelxpython/python/shopee_profile/Default/Session Storage since it was missing.
-2026/09/26-20:42:26.898 5 Reusing MANIFEST /home/farhanzaizhanafi/laravelxpython/python/shopee_profile/Default/Session Storage/MANIFEST-000001
+2026/11/29-20:30:46.190 a45b Creating DB /home/farhanzaizhanafi/podman-project/app/scraping-web/python/shopee_profile/Default/Session Storage since it was missing.
+2026/11/29-20:30:46.194 a45b Reusing MANIFEST /home/farhanzaizhanafi/podman-project/app/scraping-web/python/shopee_profile/Default/Session Storage/MANIFEST-000001
