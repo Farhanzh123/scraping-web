@@ -29,7 +29,7 @@ class RunShopeeScrape implements ShouldQueue
 
     public function handle(): void
     {
-        $sshKey = '/root/.ssh/id_ed25519';
+        $sshKey = '/var/www/scraping-web/storage/app/ssh/id_ed25519';
         $sshTarget = 'root@python';
         $remoteScriptPath = '/app/scraping-web/python/shopee_scraper.py';
         $remoteWorkDir = '/app/scraping-web/python';
