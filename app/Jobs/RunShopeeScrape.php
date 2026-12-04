@@ -20,11 +20,13 @@ class RunShopeeScrape implements ShouldQueue
 
     protected string $keyword;
     protected int $limit;
+    protected ?string $affiliateId;
 
-    public function __construct(string $keyword, int $limit = 20)
+    public function __construct(string $keyword, int $limit = 20, ?string $affiliateId = null)
     {
         $this->keyword = $keyword;
         $this->limit = $limit;
+        $this->affiliateId = $affiliateId;
     }
 
     public function handle(): void
@@ -35,7 +37,14 @@ class RunShopeeScrape implements ShouldQueue
         $remoteWorkDir = '/app/scraping-web/python';
 
         $affiliateSetting = AffiliateSetting::first();
-        $affiliateId = $affiliateSetting ? (string) $affiliateSetting->affiliate_id : '11316621772';
+        $rawAffiliateId = !empty(trim((string) $this->affiliateId))
+            ? trim((string) $this->affiliateId)
+            : (!empty($affiliateSetting?->affiliate_id) ? (string) $affiliateSetting->affiliate_id : '11316621772');
+
+        $affiliateId = trim(str_replace('an_', '', $rawAffiliateId));
+        if ($affiliateId === '') {
+            $affiliateId = '11316621772';
+        }
 
         $remoteCommand = sprintf(
             'cd %s && python3 %s %s %s %s',
@@ -45,6 +54,8 @@ class RunShopeeScrape implements ShouldQueue
             escapeshellarg((string) $this->limit),
             escapeshellarg($affiliateId)
         );
+
+        Log::info("Shopee Scraping Dispatch: keyword='{$this->keyword}', limit={$this->limit}, affiliate_id={$affiliateId}, script={$remoteScriptPath}");
 
         $process = new Process([
             'ssh',

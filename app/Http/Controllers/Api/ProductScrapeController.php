@@ -19,17 +19,23 @@ class ProductScrapeController extends Controller
         $validated = $request->validate([
             'keyword' => 'required|string|max:255',
             'limit' => 'nullable|integer|min:1|max:50',
+            'affiliate_id' => 'nullable|string|max:255',
+            'id_affiliate' => 'nullable|string|max:255',
         ]);
 
         $keyword = $validated['keyword'];
         $limit = $validated['limit'] ?? 50;
+        $rawAffiliate = $validated['affiliate_id'] ?? $validated['id_affiliate'] ?? null;
+        $affiliateId = !empty($rawAffiliate)
+            ? trim(str_replace('an_', '', (string) $rawAffiliate))
+            : null;
 
         // 2. Jalankan Job secara Synchronous (ditunggu hingga selesai)
-        RunShopeeScrape::dispatchSync($keyword, $limit);
+        RunShopeeScrape::dispatchSync($keyword, $limit, $affiliateId);
 
         // 3. Ambil data hasil scraping terbaru berdasarkan keyword
         $scrapedData = ProductScrape::where('keyword', $keyword)
-            ->latest()
+            ->orderByDesc('updated_at')
             ->take($limit)
             ->get();
 
@@ -38,7 +44,7 @@ class ProductScrapeController extends Controller
             'status' => 'success',
             'message' => 'Scraping berhasil diselesaikan.',
             'total' => $scrapedData->count(),
-            'data' => $scrapedData
+            'data' => $scrapedData,
         ], 200);
     }
 
@@ -54,7 +60,7 @@ class ProductScrapeController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => $products
+            'data' => $products,
         ], 200);
     }
 
@@ -65,13 +71,13 @@ class ProductScrapeController extends Controller
         if (!$product) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Data produk tidak ditemukan.'
+                'message' => 'Data produk tidak ditemukan.',
             ], 404);
         }
 
         return response()->json([
             'status' => 'success',
-            'data' => $product
+            'data' => $product,
         ], 200);
     }
 }
